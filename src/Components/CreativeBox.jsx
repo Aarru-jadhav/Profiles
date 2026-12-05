@@ -41,9 +41,7 @@ export default function CreativeBox() {
         120
       );
 
-      // ==========================================
       // INITIAL SETTINGS
-      // ==========================================
 
       gsap.set(dot, {
         width: dotSize,
@@ -74,9 +72,7 @@ export default function CreativeBox() {
 
       const tl = gsap.timeline();
 
-      // ==========================================
       // 01 — BLACK DOT APPEARS
-      // ==========================================
 
       tl.to(dot, {
         opacity: 1,
@@ -85,9 +81,7 @@ export default function CreativeBox() {
         ease: "power3.out",
       });
 
-      // ==========================================
       // 02 — DOT MOVES UPWARD
-      // ==========================================
 
       tl.to(dot, {
         y: centerY - radius,
@@ -95,9 +89,7 @@ export default function CreativeBox() {
         ease: "power2.inOut",
       });
 
-      // ==========================================
-      // 03 — ORIGINAL CIRCULAR ANIMATION
-      // ==========================================
+      // 03 — CIRCULAR ANIMATION
 
       const orbit = {
         angle: -Math.PI / 2,
@@ -121,9 +113,7 @@ export default function CreativeBox() {
         },
       });
 
-      // ==========================================
       // 04 — DOT RETURNS TO CENTER
-      // ==========================================
 
       tl.to(dot, {
         x: centerX,
@@ -132,18 +122,14 @@ export default function CreativeBox() {
         ease: "power3.inOut",
       });
 
-      // ==========================================
-      // 05 — BLACK DOT COMPLETELY DISAPPEARS
-      // ==========================================
+      // 05 — DOT DISAPPEARS
 
       tl.set(dot, {
         opacity: 0,
         scale: 0,
       });
 
-      // ==========================================
-      // 06 — NORMAL RED P REVEAL
-      // ==========================================
+      // 06 — RED P REVEAL
 
       tl.to(p, {
         opacity: 1,
@@ -152,15 +138,11 @@ export default function CreativeBox() {
         ease: "power2.out",
       });
 
-      // Hold P at center
-
       tl.to({}, {
         duration: 0.5,
       });
 
-      // ==========================================
       // 07 — P MOVES TO TOP LEFT
-      // ==========================================
 
       tl.to(intro, {
         x: () => {
@@ -208,7 +190,7 @@ export default function CreativeBox() {
         ease: "power4.inOut",
       });
 
-      // Switch to permanent P
+      // SWITCH TO PERMANENT P
 
       tl.set(logo, {
         opacity: 1,
@@ -218,9 +200,7 @@ export default function CreativeBox() {
         opacity: 0,
       });
 
-      // ==========================================
       // 08 — REVEAL ROFILES
-      // ==========================================
 
       tl.to(text, {
         opacity: 1,
@@ -233,9 +213,7 @@ export default function CreativeBox() {
         clipPath: "none",
       });
 
-      // ==========================================
-      // 09 — START PORTFOLIO CAROUSEL
-      // ==========================================
+      // 09 — START SCROLL BASED PORTFOLIO
 
       tl.call(() => {
         setShowPortfolio(true);
@@ -244,113 +222,131 @@ export default function CreativeBox() {
     }, containerRef);
 
     return () => ctx.revert();
+
   }, []);
 
   return (
     <section
-      ref={containerRef}
-      className="relative w-full min-h-screen
-                 bg-white overflow-hidden"
+      id="home"
+      className="relative w-full bg-white"
     >
 
-      {/* ========================================
-          PORTFOLIO WHEEL
-      ======================================== */}
+      {/* INITIAL SCREEN HEIGHT */}
+
+      {!showPortfolio && (
+        <div className="w-full h-[100svh]" />
+      )}
+
+      {/* SCROLL BASED HAND AND STATIONERY */}
 
       <PortfolioWheel start={showPortfolio} />
 
-      {/* ========================================
-          INDEPENDENT BLACK DOT
-      ======================================== */}
+      {/* INTRO ANIMATION OVERLAY */}
 
       <div
-        ref={dotRef}
-        className="absolute top-0 left-0
-                   rounded-full bg-[#111111]
-                   opacity-0 z-[100]
-                   pointer-events-none"
-        style={{
-          willChange: "transform",
-        }}
-      />
-
-      {/* ========================================
-          CENTER P
-      ======================================== */}
-
-      <div
-        className="absolute inset-0
-                   flex items-center justify-center
-                   pointer-events-none z-50"
+        ref={containerRef}
+        className="
+          absolute top-0 left-0
+          w-full h-[100svh]
+          pointer-events-none
+          z-[100]
+        "
       >
+
+        {/* BLACK DOT */}
+
         <div
-          ref={introRef}
-          className="relative
-                     w-[85px] md:w-[110px]
-                     aspect-square
-                     flex items-center justify-center"
+          ref={dotRef}
+          className="
+            absolute top-0 left-0
+            rounded-full bg-[#111111]
+            opacity-0 z-[100]
+            pointer-events-none
+          "
+          style={{
+            willChange: "transform",
+          }}
+        />
+
+        {/* CENTER P */}
+
+        <div
+          className="
+            absolute inset-0
+            flex items-center justify-center
+            pointer-events-none z-50
+          "
         >
-          <span
-            ref={pRef}
-            className="block
-                       text-[85px] md:text-[110px]
-                       font-normal
-                       text-[#E21B23]
-                       leading-none opacity-0"
+          <div
+            ref={introRef}
+            className="
+              relative
+              w-[85px] md:w-[110px]
+              aspect-square
+              flex items-center justify-center
+            "
+          >
+            <span
+              ref={pRef}
+              className="
+                block
+                text-[85px] md:text-[110px]
+                font-normal
+                text-[#E21B23]
+                leading-none opacity-0
+              "
+              style={{
+                fontFamily: "Georgia, serif",
+              }}
+            >
+              P
+            </span>
+          </div>
+        </div>
+
+        {/* FINAL PROFILES LOGO */}
+
+        <header
+          className={`
+            ${showPortfolio ? "fixed" : "absolute"}
+            top-0 left-0
+            px-6 py-5
+            md:px-12 md:py-6
+            z-[110]
+            pointer-events-none
+          `}
+        >
+          <div
+            className="
+              inline-flex items-baseline
+              gap-0
+              text-[32px] md:text-[42px]
+              font-normal text-[#E21B23]
+              leading-none tracking-[-1px]
+              whitespace-nowrap
+            "
             style={{
               fontFamily: "Georgia, serif",
             }}
+            aria-label="Profiles"
           >
-            P
-          </span>
-        </div>
+            <span
+              ref={logoRef}
+              className="inline-block opacity-0"
+            >
+              P
+            </span>
+
+            <span
+              ref={textRef}
+              className="inline-block opacity-0"
+            >
+              rofiles
+            </span>
+          </div>
+        </header>
+
       </div>
-
-      {/* ========================================
-          FINAL PROFILES LOGO
-      ======================================== */}
-
-      <header
-        className="absolute top-0 left-0
-                   w-full px-6 py-5
-                   md:px-12 md:py-6
-                   z-[110]
-                   pointer-events-none"
-      >
-        <div
-          className="inline-flex items-baseline
-                     gap-0
-                     text-[32px] md:text-[42px]
-                     font-normal
-                     text-[#E21B23]
-                     leading-none
-                     tracking-[-1px]
-                     whitespace-nowrap
-                     pointer-events-auto"
-          style={{
-            fontFamily: "Georgia, serif",
-          }}
-          aria-label="Profiles"
-        >
-          {/* Permanent P */}
-
-          <span
-            ref={logoRef}
-            className="inline-block opacity-0"
-          >
-            P
-          </span>
-
-          {/* Remaining Letters */}
-
-          <span
-            ref={textRef}
-            className="inline-block opacity-0"
-          >
-            rofiles
-          </span>
-        </div>
-      </header>
 
     </section>
   );

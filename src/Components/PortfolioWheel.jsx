@@ -1,23 +1,53 @@
 import React, {
   useRef,
-  useState,
   useLayoutEffect,
 } from "react";
-import gsap from "gsap";
 
-const images = [
-  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1400&q=90",
-  "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=1400&q=90",
-  "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?w=1400&q=90",
-  "https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1400&q=90",
-  "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1400&q=90",
-  "https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=1400&q=90",
-  "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=1400&q=90",
-  "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=1400&q=90",
-  "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=1400&q=90",
-  "https://images.unsplash.com/photo-1488161628813-04466f872be2?w=1400&q=90",
-  "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=1400&q=90",
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1400&q=90",
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const ASSETS = "/Video/Images";
+
+const WHATSAPP_NUMBER = "91XXXXXXXXXX";
+
+const products = [
+  {
+    src: `${ASSETS}/carrybag.png`,
+    width: "39%",
+    left: "35%",
+    top: "0%",
+    rotation: 10,
+  },
+  {
+    src: `${ASSETS}/brochure.png`,
+    width: "43%",
+    left: "12%",
+    top: "28%",
+    rotation: -12,
+  },
+  {
+    src: `${ASSETS}/visitingcard.png`,
+    width: "33%",
+    left: "0%",
+    top: "60%",
+    rotation: -8,
+  },
+  {
+    src: `${ASSETS}/letterhead.png`,
+    width: "38%",
+    left: "49%",
+    top: "48%",
+    rotation: 12,
+  },
+  {
+    src: `${ASSETS}/packaging.png`,
+    width: "28%",
+    left: "69%",
+    top: "15%",
+    rotation: 8,
+  },
 ];
 
 export default function PortfolioWheel({
@@ -25,604 +55,510 @@ export default function PortfolioWheel({
 }) {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
-  const cardsRef = useRef([]);
-  const backgroundRef = useRef(null);
-  const loaderRef = useRef(null);
 
-  const [active, setActive] = useState(5);
-  const [percent, setPercent] = useState(0);
-  const [zoomedIndex, setZoomedIndex] = useState(null);
+  const handRef = useRef(null);
+  const handFloatRef = useRef(null);
 
-  const activeRef = useRef(5);
-  const position = useRef({ value: 5 });
-  const spread = useRef({ value: 0 }); // 0 = stacked, 1 = 360° circle, 2 = bottom arc
-  const entrance = useRef({ value: 0 });
+  const productsGroupRef = useRef(null);
+  const productsRef = useRef([]);
+  const floatRefs = useRef([]);
 
-  const hoveredRef = useRef(null);
-  const hoverOffsets = useRef(images.map(() => 0));
-  const zoomedRef = useRef(null);
+  const titleRef = useRef(null);
+  const lettersRef = useRef([]);
+  const subtitleRef = useRef(null);
 
-  const drag = useRef(null);
-  const readyRef = useRef(false);
-  const tweenRef = useRef(null);
-
-  const count = images.length;
-
-  const wrapIndex = (value) =>
-    ((value % count) + count) % count;
-
-  const wrapDistance = (d) =>
-    ((((d + count / 2) % count) + count) % count) - count / 2;
-
-  // ==========================================
-  // CIRCULAR IMAGE POSITIONING (360° -> ARC)
-  // ==========================================
-
-  const renderWheel = () => {
-    const stage = stageRef.current;
-    if (!stage || zoomedRef.current !== null) return;
-
-    const width = stage.clientWidth;
-    const height = stage.clientHeight;
-    const mobile = width < 768;
-
-    const isArcPhase = spread.current.value > 1;
-    const t = Math.min(Math.max(spread.current.value - 1, 0), 1);
-
-    const introRadius = mobile
-      ? width * 0.32
-      : Math.min(width * 0.2, height * 0.3);
-
-    const arcRadius = mobile
-      ? width * 0.85
-      : Math.min(width * 0.54, height * 0.92);
-
-    const radius = introRadius + (arcRadius - introRadius) * t;
-
-    const introAngleStep = 360 / count;
-    const arcAngleStep = mobile ? 19 : 13.5;
-    const angleStep = introAngleStep + (arcAngleStep - introAngleStep) * t;
-
-    const centerX = width / 2;
-
-    const introCenterY = height * 0.52;
-    const arcCenterY = mobile ? height * 1.05 : height * 1.24;
-    const centerY = introCenterY + (arcCenterY - introCenterY) * t;
-
-    const initialFan = Math.min(spread.current.value, 1);
-
-    cardsRef.current.forEach((card, index) => {
-      if (!card) return;
-
-      const rawDist = index - position.current.value;
-      const distance = isArcPhase
-        ? wrapDistance(rawDist)
-        : index - (count - 1) / 2;
-
-      const hoverShift = hoverOffsets.current[index] || 0;
-      const angle = (distance * angleStep + hoverShift) * initialFan;
-      const radians = (angle * Math.PI) / 180;
-
-      const isHovered = hoveredRef.current === index && readyRef.current;
-      const lift = isHovered ? 22 : 0;
-
-      const x = centerX + Math.sin(radians) * (radius + lift);
-
-      const y =
-        centerY -
-        Math.cos(radians) * (radius + lift) * initialFan -
-        (1 - initialFan) * 35 +
-        (1 - entrance.current.value) * 240;
-
-      const isActive = Math.abs(distance) < 0.5;
-
-      const baseScale = isArcPhase
-        ? 1 - Math.min(Math.abs(distance) * 0.025, 0.16) + (isActive ? 0.05 : 0)
-        : 0.72;
-
-      gsap.set(card, {
-        x,
-        y,
-        xPercent: -50,
-        yPercent: -50,
-        rotation: angle,
-        scale: isHovered ? baseScale + 0.08 : baseScale,
-        zIndex: isHovered
-          ? 200
-          : 100 - Math.round(Math.abs(distance) * 10),
-        transformOrigin: "center center",
-        opacity: isArcPhase && Math.abs(angle) > 85 ? 0 : 1,
-      });
-    });
-
-    if (isArcPhase) {
-      const nextActive = wrapIndex(Math.round(position.current.value));
-      if (nextActive !== activeRef.current) {
-        activeRef.current = nextActive;
-        setActive(nextActive);
-      }
-    }
-  };
-
-  // ==========================================
-  // HOVER FAN-OUT INTERACTION
-  // ==========================================
-
-  const handleCardEnter = (index) => {
-    if (!readyRef.current || zoomedRef.current !== null || drag.current?.moved) return;
-
-    hoveredRef.current = index;
-
-    images.forEach((_, i) => {
-      const dist = wrapDistance(i - index);
-      let targetShift = 0;
-
-      if (dist !== 0 && Math.abs(dist) <= 3) {
-        targetShift = dist > 0 ? 5.2 / Math.abs(dist) : -5.2 / Math.abs(dist);
-      }
-
-      gsap.to(hoverOffsets.current, {
-        [i]: targetShift,
-        duration: 0.38,
-        ease: "power2.out",
-        onUpdate: renderWheel,
-      });
-    });
-  };
-
-  const handleCardLeave = () => {
-    if (!readyRef.current || zoomedRef.current !== null) return;
-
-    hoveredRef.current = null;
-
-    images.forEach((_, i) => {
-      gsap.to(hoverOffsets.current, {
-        [i]: 0,
-        duration: 0.42,
-        ease: "power2.out",
-        onUpdate: renderWheel,
-      });
-    });
-  };
-
-  // ==========================================
-  // CLICK CARD -> ZOOM PORTRAIT / CLOSE LOOK
-  // ==========================================
-
-  const openCardZoom = (index) => {
-    if (!readyRef.current || zoomedRef.current !== null) return;
-
-    tweenRef.current?.kill();
-    zoomedRef.current = index;
-    setZoomedIndex(index);
-    setActive(index);
-    activeRef.current = index;
-    hoveredRef.current = null;
-
-    const stage = stageRef.current;
-    const width = stage.clientWidth;
-    const height = stage.clientHeight;
-    const mobile = width < 768;
-
-    cardsRef.current.forEach((card, i) => {
-      if (!card) return;
-
-      if (i === index) {
-        gsap.to(card, {
-          x: width * 0.5,
-          y: height * 0.52,
-          xPercent: -50,
-          yPercent: -50,
-          rotation: 0,
-          scale: mobile ? 2.1 : 2.35,
-          zIndex: 300,
-          duration: 0.85,
-          ease: "power4.inOut",
-        });
-      } else {
-        gsap.to(card, {
-          y: "+=160",
-          opacity: 0,
-          duration: 0.5,
-          ease: "power2.in",
-        });
-      }
-    });
-
-    gsap.to(backgroundRef.current, {
-      opacity: 0.2,
-      scale: 1.04,
-      duration: 0.7,
-      ease: "power2.out",
-    });
-  };
-
-  const closeCardZoom = () => {
-    if (zoomedRef.current === null) return;
-
-    const currentIdx = zoomedRef.current;
-    zoomedRef.current = null;
-    setZoomedIndex(null);
-    hoverOffsets.current = images.map(() => 0);
-
-    let diff = currentIdx - wrapIndex(position.current.value);
-    if (diff > count / 2) diff -= count;
-    if (diff < -count / 2) diff += count;
-    position.current.value += diff;
-
-    gsap.to(backgroundRef.current, {
-      opacity: 1,
-      scale: 1,
-      duration: 0.7,
-      ease: "power2.out",
-    });
-
-    const stage = stageRef.current;
-    const width = stage.clientWidth;
-    const height = stage.clientHeight;
-    const mobile = width < 768;
-    const radius = mobile
-      ? width * 0.85
-      : Math.min(width * 0.54, height * 0.92);
-    const angleStep = mobile ? 19 : 13.5;
-    const centerX = width / 2;
-    const centerY = mobile ? height * 1.05 : height * 1.24;
-
-    cardsRef.current.forEach((card, index) => {
-      if (!card) return;
-      const distance = wrapDistance(index - position.current.value);
-      const angle = distance * angleStep;
-      const radians = (angle * Math.PI) / 180;
-      const isActive = Math.abs(distance) < 0.5;
-
-      gsap.to(card, {
-        x: centerX + Math.sin(radians) * radius,
-        y: centerY - Math.cos(radians) * radius,
-        xPercent: -50,
-        yPercent: -50,
-        rotation: angle,
-        scale:
-          1 -
-          Math.min(Math.abs(distance) * 0.025, 0.16) +
-          (isActive ? 0.05 : 0),
-        zIndex: 100 - Math.round(Math.abs(distance) * 10),
-        opacity: Math.abs(angle) > 85 ? 0 : 1,
-        duration: 0.85,
-        ease: "power4.inOut",
-      });
-    });
-  };
-
-  // ==========================================
-  // ROTATE IMAGE WHEEL
-  // ==========================================
-
-  const moveTo = (index) => {
-    if (!readyRef.current || zoomedRef.current !== null) return;
-
-    tweenRef.current?.kill();
-
-    tweenRef.current = gsap.to(position.current, {
-      value: index,
-      duration: 1,
-      ease: "power3.out",
-      onUpdate: renderWheel,
-    });
-  };
-
-  // ==========================================
-  // HERO INTRO ANIMATION (000 -> 100% -> 360° -> ARC)
-  // ==========================================
+  const orbRef = useRef(null);
 
   useLayoutEffect(() => {
     if (!start) return;
 
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+
     const ctx = gsap.context(() => {
-      spread.current.value = 0;
-      entrance.current.value = 0;
-      readyRef.current = false;
-      zoomedRef.current = null;
-      setZoomedIndex(null);
+      const hand = handRef.current;
+      const group = productsGroupRef.current;
+      const items = productsRef.current;
 
-      renderWheel();
+      // =====================================
+      // INITIAL STATE
+      // =====================================
 
-      gsap.set(stageRef.current, {
-        autoAlpha: 0,
-      });
-
-      gsap.set(backgroundRef.current, {
-        opacity: 0,
-        scale: 1.08,
-      });
-
-      gsap.set(loaderRef.current, {
+      gsap.set(stage, {
         autoAlpha: 1,
       });
 
-      const counterObj = { val: 0 };
-      const tl = gsap.timeline();
-
-      // 1. Cards become visible
-      tl.to(stageRef.current, {
-        autoAlpha: 1,
-        duration: 0.3,
-      });
-
-      // 2. Stacked photographs rise upward
-      tl.to(
-        entrance.current,
-        {
-          value: 1,
-          duration: 0.8,
-          ease: "power3.out",
-          onUpdate: renderWheel,
-        },
-        "<"
-      );
-
-      // 3. 000 -> 100% counter + 360° circle fan spread
-      tl.to(
-        counterObj,
-        {
-          val: 100,
-          duration: 1.5,
-          ease: "power2.inOut",
-          onUpdate: () => setPercent(Math.round(counterObj.val)),
-        },
-        0.1
-      );
-
-      tl.to(
-        spread.current,
-        {
-          value: 1,
-          duration: 1.5,
-          ease: "power3.out",
-          onUpdate: renderWheel,
-        },
-        0.15
-      );
-
-      // 4. Loader fades out while 360° circle expands into lower semicircle wheel
-      tl.to(
-        loaderRef.current,
-        {
-          autoAlpha: 0,
-          duration: 0.6,
-          ease: "power2.out",
-        },
-        "+=0.1"
-      );
-
-      tl.to(
-        spread.current,
-        {
-          value: 2,
-          duration: 1.35,
-          ease: "power4.inOut",
-          onUpdate: renderWheel,
-        },
-        "<"
-      );
-
-      // 5. Full background photograph reveal
-      tl.to(
-        backgroundRef.current,
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 1.3,
-          ease: "power2.out",
-        },
-        "-=1.0"
-      );
-
-      tl.call(() => {
-        readyRef.current = true;
-      });
-    }, sectionRef);
-
-    const resizeObserver = new ResizeObserver(renderWheel);
-    if (stageRef.current) resizeObserver.observe(stageRef.current);
-
-    return () => {
-      resizeObserver.disconnect();
-      tweenRef.current?.kill();
-      readyRef.current = false;
-      ctx.revert();
-    };
-  }, [start]);
-
-  // ==========================================
-  // BACKGROUND IMAGE TRANSITION
-  // ==========================================
-
-  useLayoutEffect(() => {
-    if (!readyRef.current || zoomedRef.current !== null) return;
-
-    const tween = gsap.fromTo(
-      backgroundRef.current,
-      {
-        opacity: 0.45,
-        scale: 1.035,
-      },
-      {
+      gsap.set(orbRef.current, {
         opacity: 1,
         scale: 1,
-        duration: 0.8,
-        ease: "power2.out",
-      }
+        rotation: 0,
+      });
+
+      gsap.set(lettersRef.current, {
+        yPercent: 0,
+        opacity: 1,
+      });
+
+      gsap.set(subtitleRef.current, {
+        y: 0,
+        opacity: 1,
+      });
+
+      gsap.set(titleRef.current, {
+        opacity: 1,
+        scale: 1,
+        filter: "blur(0px)",
+      });
+
+      // Hand starts outside the screen
+
+      gsap.set(hand, {
+        xPercent: -115,
+        rotation: -5,
+        opacity: 1,
+        transformOrigin: "left center",
+      });
+
+      // Products start outside right edge
+
+      gsap.set(group, {
+        xPercent: 120,
+        opacity: 1,
+      });
+
+      gsap.set(items, {
+        opacity: 0,
+        x: 40,
+        y: 20,
+        scale: 0.85,
+
+        rotation: (i) =>
+          products[i].rotation + 10,
+      });
+
+      // =====================================
+      // SCROLL BASED HERO TIMELINE
+      // =====================================
+
+const tl = gsap.timeline({
+  defaults: {
+    ease: "none",
+  },
+
+  scrollTrigger: {
+    trigger: section,
+    start: "top top",
+    end: () => "+=" + window.innerHeight * 3,
+    scrub: 0.6,
+    pin: stage,
+    pinSpacing: true,
+    anticipatePin: 1,
+    invalidateOnRefresh: true,
+    markers: false,
+  },
+});
+
+// HAND ENTERS FROM LEFT
+
+tl.to(
+  hand,
+  {
+    xPercent: 0,
+    rotation: 0,
+    duration: 2.8,
+    ease: "power2.inOut",
+  },
+  0
+);
+
+      // =====================================
+      // PRODUCTS ENTER FROM RIGHT
+      // =====================================
+
+      tl.to(
+        group,
+        {
+          xPercent: 0,
+          duration: 2.8,
+          ease: "power2.inOut",
+        },
+        0
+      );
+
+      // Individual stationery animation
+
+      tl.to(
+        items,
+        {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          scale: 1,
+
+          rotation: (i) =>
+            products[i].rotation,
+
+          duration: 1.7,
+          stagger: 0.12,
+          ease: "power2.out",
+        },
+        0.3
+      );
+
+      // =====================================
+      // PROFILES TEXT FADES OUT
+      // =====================================
+
+      tl.to(
+        titleRef.current,
+        {
+          opacity: 0,
+          scale: 0.98,
+          filter: "blur(5px)",
+          duration: 1,
+          ease: "power2.inOut",
+        },
+        1.45
+      );
+
+      // =====================================
+      // SCROLL BASED FLOATING MOVEMENT
+      // =====================================
+
+      floatRefs.current.forEach((item, i) => {
+        tl.to(
+          item,
+          {
+            y: -(5 + i * 2),
+            rotation: 2,
+            duration: 1.2,
+          },
+          2.8
+        );
+      });
+
+      tl.to(
+        handFloatRef.current,
+        {
+          y: -5,
+          duration: 1.2,
+        },
+        2.8
+      );
+
+      tl.to(
+        orbRef.current,
+        {
+          rotation: 20,
+          scale: 1.08,
+          duration: 1.2,
+        },
+        2.8
+      );
+
+      // =====================================
+      // HOLD FINAL COMPOSITION
+      // =====================================
+
+      tl.to({}, {
+        duration: 1.2,
+      });
+
+      // =====================================
+      // HERO EXIT ON SCROLL
+      // =====================================
+
+      tl.addLabel("exit");
+
+      tl.to(
+        hand,
+        {
+          xPercent: -45,
+          opacity: 0,
+          duration: 1,
+        },
+        "exit"
+      );
+
+      tl.to(
+        group,
+        {
+          xPercent: 45,
+          opacity: 0,
+          duration: 1,
+        },
+        "exit"
+      );
+
+      tl.to(
+        orbRef.current,
+        {
+          opacity: 0,
+          duration: 1,
+        },
+        "exit"
+      );
+
+    }, section);
+
+    // Refresh after images load
+
+    const refresh = () => {
+      ScrollTrigger.refresh();
+    };
+
+    const images = Array.from(
+      section.querySelectorAll("img")
     );
 
-    return () => tween.kill();
-  }, [active]);
+    images.forEach((img) => {
+      img.addEventListener("load", refresh);
+      img.addEventListener("error", refresh);
+    });
 
-  // ==========================================
-  // DRAG INTERACTION
-  // ==========================================
+    const frame = requestAnimationFrame(refresh);
 
-  const handlePointerDown = (event) => {
-    if (!readyRef.current || zoomedRef.current !== null) return;
+    return () => {
+      cancelAnimationFrame(frame);
 
-    tweenRef.current?.kill();
+      images.forEach((img) => {
+        img.removeEventListener("load", refresh);
+        img.removeEventListener("error", refresh);
+      });
 
-    drag.current = {
-      x: event.clientX,
-      start: position.current.value,
-      moved: false,
+      ctx.revert();
     };
-  };
 
-  const handlePointerMove = (event) => {
-    if (!drag.current || zoomedRef.current !== null) return;
+  }, [start]);
 
-    const delta = event.clientX - drag.current.x;
-
-    if (Math.abs(delta) > 5) {
-      drag.current.moved = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-
-    if (!drag.current.moved) return;
-
-    position.current.value = drag.current.start - delta / 120;
-    renderWheel();
-  };
-
-  const handlePointerUp = () => {
-    if (!drag.current) return;
-
-    const moved = drag.current.moved;
-    drag.current = null;
-
-    if (moved) {
-      moveTo(Math.round(position.current.value));
-    }
-  };
+  if (!start) return null;
 
   return (
     <section
       ref={sectionRef}
-      className={`fixed inset-0
-        overflow-hidden bg-white
-        transition-opacity duration-500
-        ${
-          start
-            ? "opacity-100"
-            : "opacity-0 pointer-events-none"
-        }`}
+      id="portfolio"
+      className="relative w-full bg-white"
+      style={{
+        height: "400svh",
+        fontFamily: "Arial, Helvetica, sans-serif",
+      }}
     >
-      {/* ========================================
-          INTRO PERCENTAGE COUNTER (000 -> 100%)
-      ======================================== */}
 
-      <div
-        ref={loaderRef}
-        className="absolute inset-0 z-20
-                   flex items-start justify-end px-6 py-5 md:px-12 md:py-6 pointer-events-none"
-      >
-        <div className="text-3xl md:text-5xl font-light tracking-tighter text-black tabular-nums">
-          {String(percent).padStart(3, "0")}
-          <span className="text-sm md:text-lg ml-0.5">%</span>
-        </div>
-      </div>
-
-      {/* ========================================
-          FULL HERO BACKGROUND PHOTOGRAPH (NO TOP WHITE GAP)
-      ======================================== */}
-
-      <div
-        ref={backgroundRef}
-        className="absolute inset-0 overflow-hidden opacity-0"
-      >
-        <img
-          src={images[active]}
-          alt=""
-          draggable={false}
-          className="w-full h-full
-                     object-cover object-center"
-        />
-
-        {/* Top gradient so "Profiles" logo stays crisp & readable */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/55" />
-      </div>
-
-      {/* ========================================
-          CIRCULAR PHOTOGRAPH WHEEL (SMALLER & CRISP CARDS)
-      ======================================== */}
+      {/* STICKY SCREEN */}
 
       <div
         ref={stageRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        className={`absolute inset-0
-                   overflow-hidden
-                   select-none invisible z-30
-                   ${zoomedIndex === null ? "cursor-grab active:cursor-grabbing" : ""}`}
-        style={{
-          touchAction: "pan-y",
-        }}
+        className="sticky top-0
+                   w-full h-[100svh]
+                   overflow-hidden bg-white"
       >
-        {images.map((image, index) => (
-          <div
-            key={index}
-            ref={(element) => {
-              cardsRef.current[index] = element;
-            }}
-            onMouseEnter={() => handleCardEnter(index)}
-            onMouseLeave={handleCardLeave}
-            onClick={() => {
-              if (drag.current?.moved) return;
-              if (zoomedIndex === index) {
-                closeCardZoom();
-              } else {
-                openCardZoom(index);
-              }
-            }}
-            className="absolute top-0 left-0
-                       w-[95px] h-[140px]
-                       sm:w-[115px] sm:h-[170px]
-                       lg:w-[135px] lg:h-[195px]
-                       xl:w-[155px] xl:h-[225px]
-                       rounded-[4px]
-                       overflow-hidden
-                       shadow-[0_14px_35px_rgba(0,0,0,0.4)]
-                       cursor-pointer"
-            style={{
-              willChange: "transform",
-            }}
-          >
-            {/* FULL IMAGE — NO WHITE SPACE */}
-            <img
-              src={image}
-              alt=""
-              draggable={false}
-              className="block w-full h-full
-                         object-cover object-center
-                         pointer-events-none"
-            />
 
-            {/* CLOSE BUTTON WHEN ZOOMED */}
-            {zoomedIndex === index && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  closeCardZoom();
-                }}
-                className="absolute bottom-2.5 left-1/2 -translate-x-1/2
-                           px-2.5 py-1 rounded-full
-                           bg-white/95 backdrop-blur-md
-                           text-[7px] uppercase tracking-widest text-black
-                           shadow-md hover:bg-black hover:text-white transition-colors"
+        {/* =====================================
+            ABSTRACT BACKGROUND
+        ===================================== */}
+
+        <div
+          className="absolute inset-0
+                     flex items-center justify-center
+                     pointer-events-none"
+        >
+          <div
+            ref={orbRef}
+            className="w-[80vw] md:w-[500px]
+                       aspect-square"
+            style={{
+              borderRadius:
+                "46% 54% 58% 42% / 48% 43% 57% 52%",
+
+              background: `
+                radial-gradient(
+                  ellipse at 30% 25%,
+                  #ffffff 10%,
+                  transparent 65%
+                ),
+                radial-gradient(
+                  ellipse at 70% 65%,
+                  rgba(226,27,35,0.10),
+                  transparent 65%
+                ),
+                radial-gradient(
+                  ellipse at 45% 85%,
+                  rgba(160,175,195,0.18),
+                  transparent 70%
+                )
+              `,
+
+              filter: "blur(15px)",
+            }}
+          />
+        </div>
+
+        {/* =====================================
+            REACH ON WHATSAPP
+        ===================================== */}
+
+        <div
+          className="absolute top-5 md:top-6
+                     right-5 md:right-10
+                     z-[80]"
+        >
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Reach on WhatsApp"
+            className="flex items-center gap-3
+                       rounded-full bg-[#F0F0F0]
+                       p-1.5 pr-4 md:pr-6
+                       text-xs
+                       hover:bg-[#E5F5EB]
+                       transition-all duration-300"
+          >
+            <span
+              className="w-8 h-8 rounded-full
+                         bg-[#25D366] text-white
+                         flex items-center justify-center"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
               >
-                Close
-              </button>
-            )}
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479s1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.262.489 1.693.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12.05 21.785h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884a9.82 9.82 0 0 1 6.988 2.9 9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.882-9.885 9.882zM20.463 3.488A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.88 11.88 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z" />
+              </svg>
+            </span>
+
+            <span>
+              Reach on WhatsApp
+            </span>
+          </a>
+        </div>
+
+        {/* =====================================
+            CENTER PROFILES TEXT
+        ===================================== */}
+
+        <div
+          className="absolute inset-0
+                     flex items-center justify-center
+                     pointer-events-none z-10"
+        >
+          <div
+            ref={titleRef}
+            className="flex flex-col items-center"
+          >
+            <h1
+              aria-label="Profiles"
+              className="flex items-baseline
+                         overflow-hidden
+                         text-[clamp(65px,10vw,165px)]
+                         leading-[1.15]
+                         tracking-[-0.045em]
+                         text-[#E21B23] font-normal"
+              style={{
+                fontFamily: "Georgia, serif",
+              }}
+            >
+              {"Profiles".split("").map((letter, i) => (
+                <span
+                  key={i}
+                  ref={(el) => {
+                    lettersRef.current[i] = el;
+                  }}
+                  className="inline-block"
+                >
+                  {letter}
+                </span>
+              ))}
+            </h1>
+
+            <p
+              ref={subtitleRef}
+              className="mt-3 text-[11px]
+                         md:text-lg text-[#555]"
+            >
+              Complete Designing Solutions
+            </p>
           </div>
-        ))}
+        </div>
+
+        {/* =====================================
+            HUMAN HAND — LEFT
+        ===================================== */}
+
+        <div
+          ref={handRef}
+          className="absolute
+                     left-[-4%] md:left-[-3%]
+                     top-1/2
+                     w-[58%] md:w-[53%]
+                     z-20 pointer-events-none"
+          style={{
+            willChange: "transform",
+          }}
+        >
+          <div className="-translate-y-1/2">
+            <div ref={handFloatRef}>
+              <img
+                src={`${ASSETS}/hand.png`}
+                alt=""
+                draggable={false}
+                className="block w-full h-auto
+                           object-contain select-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* =====================================
+            STATIONERY — RIGHT
+        ===================================== */}
+
+        <div
+          ref={productsGroupRef}
+          className="absolute
+                     right-[-2%] md:right-[-1%]
+                     top-[29%] md:top-[19%]
+                     w-[54%] md:w-[50%]
+                     h-[42%] md:h-[63%]
+                     z-20 pointer-events-none"
+          style={{
+            willChange: "transform",
+          }}
+        >
+          {products.map((product, index) => (
+            <div
+              key={product.src}
+              ref={(el) => {
+                productsRef.current[index] = el;
+              }}
+              className="absolute"
+              style={{
+                width: product.width,
+                left: product.left,
+                top: product.top,
+                zIndex: index + 1,
+                willChange: "transform",
+              }}
+            >
+              <div
+                ref={(el) => {
+                  floatRefs.current[index] = el;
+                }}
+              >
+                <img
+                  src={product.src}
+                  alt=""
+                  draggable={false}
+                  className="block w-full h-auto
+                             object-contain select-none"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
       </div>
     </section>
   );
