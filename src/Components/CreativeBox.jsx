@@ -1,350 +1,567 @@
 import React, {
   useRef,
   useLayoutEffect,
+  useId,
   useState,
 } from "react";
 
 import gsap from "gsap";
-import PortfolioWheel from "./PortfolioWheel";
+
+const VIDEO = "/Video/Images/hero.mp4";
+
+const WHATSAPP_NUMBER = "919425064293";
+
+const WHATSAPP_MESSAGE = encodeURIComponent(
+  "Hello, I would like to know more about your design and printing services."
+);
+
+const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${WHATSAPP_MESSAGE}`;
+
+const NAV_ITEMS = [
+  { label: "Home", href: "#home" },
+  { label: "About Us", href: "#about" },
+  { label: "Services", href: "#services" },
+  { label: "Our Work", href: "#work" },
+  { label: "Contact", href: "#contact" },
+];
 
 export default function CreativeBox() {
   const containerRef = useRef(null);
-  const introRef = useRef(null);
-  const pRef = useRef(null);
-  const dotRef = useRef(null);
-  const logoRef = useRef(null);
+  const videoRef = useRef(null);
   const textRef = useRef(null);
+  const outlineRef = useRef(null);
+  const overlayRef = useRef(null);
 
-  const [showPortfolio, setShowPortfolio] =
-    useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const maskId = `profilesMask-${useId().replace(/:/g, "")}`;
 
   useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      const container = containerRef.current;
-      const intro = introRef.current;
-      const p = pRef.current;
-      const dot = dotRef.current;
-      const logo = logoRef.current;
-      const text = textRef.current;
+    let cancelled = false;
+    let ctx;
 
-      const screen =
-        container.getBoundingClientRect();
+    const startAnimation = async () => {
+      await Promise.allSettled([
+        document.fonts.load('400 460px "Anton"'),
+      ]);
 
-      const centerX = screen.width / 2;
-      const centerY = screen.height / 2;
+      if (cancelled) return;
 
-      const dotSize = intro.offsetWidth * 0.15;
+      ctx = gsap.context(() => {
+        const video = videoRef.current;
+        const text = textRef.current;
+        const outline = outlineRef.current;
+        const overlay = overlayRef.current;
 
-      const radius = Math.min(
-        screen.width * 0.20,
-        screen.height * 0.20,
-        120
-      );
+        gsap.set([text, outline], {
+          scale: 0.92,
+          opacity: 0,
+          svgOrigin: "800 450",
+        });
 
-      // INITIAL SETTINGS
+        gsap.set(overlay, {
+          opacity: 1,
+        });
 
-      gsap.set(dot, {
-        width: dotSize,
-        height: dotSize,
-        x: centerX,
-        y: centerY,
-        xPercent: -50,
-        yPercent: -50,
-        scale: 0,
-        opacity: 0,
-        transformOrigin: "center center",
-      });
+        video.play().catch(() => {});
 
-      gsap.set(p, {
-        opacity: 0,
-        scale: 0.96,
-        transformOrigin: "center center",
-      });
+        const tl = gsap.timeline();
 
-      gsap.set(logo, {
-        opacity: 0,
-      });
+        // TYPOGRAPHY REVEAL
 
-      gsap.set(text, {
-        opacity: 0,
-        clipPath: "inset(-10% 100% -10% 0)",
-      });
+        tl.to([text, outline], {
+          opacity: 1,
+          scale: 1,
+          duration: 1.4,
+          ease: "power3.out",
+        });
 
-      const tl = gsap.timeline();
+        // HOLD TYPOGRAPHY
 
-      // 01 — BLACK DOT APPEARS
+        tl.to({}, {
+          duration: 1.8,
+        });
 
-      tl.to(dot, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.65,
-        ease: "power3.out",
-      });
+        // CENTER ZOOM
 
-      // 02 — DOT MOVES UPWARD
+        tl.addLabel("zoom");
 
-      tl.to(dot, {
-        y: centerY - radius,
-        duration: 0.65,
-        ease: "power2.inOut",
-      });
+        tl.to(
+          [text, outline],
+          {
+            scale: 30,
+            duration: 2.5,
+            ease: "power3.inOut",
+          },
+          "zoom"
+        );
 
-      // 03 — CIRCULAR ANIMATION
+        // OUTLINE FADE
 
-      const orbit = {
-        angle: -Math.PI / 2,
-      };
+        tl.to(
+          outline,
+          {
+            opacity: 0,
+            duration: 0.5,
+            ease: "power2.out",
+          },
+          "zoom+=0.2"
+        );
 
-      tl.to(orbit, {
-        angle: Math.PI * 1.5,
-        duration: 1.5,
-        ease: "sine.inOut",
+        // FULL VIDEO REVEAL
 
-        onUpdate: () => {
-          gsap.set(dot, {
-            x:
-              centerX +
-              Math.cos(orbit.angle) * radius,
+        tl.to(
+          overlay,
+          {
+            opacity: 0,
+            duration: 1.2,
+            ease: "power2.inOut",
+          },
+          "zoom+=0.5"
+        );
 
-            y:
-              centerY +
-              Math.sin(orbit.angle) * radius,
-          });
-        },
-      });
+        tl.set(overlay, {
+          display: "none",
+        });
 
-      // 04 — DOT RETURNS TO CENTER
+      }, containerRef);
+    };
 
-      tl.to(dot, {
-        x: centerX,
-        y: centerY,
-        duration: 0.85,
-        ease: "power3.inOut",
-      });
+    startAnimation();
 
-      // 05 — DOT DISAPPEARS
-
-      tl.set(dot, {
-        opacity: 0,
-        scale: 0,
-      });
-
-      // 06 — RED P REVEAL
-
-      tl.to(p, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.75,
-        ease: "power2.out",
-      });
-
-      tl.to({}, {
-        duration: 0.5,
-      });
-
-      // 07 — P MOVES TO TOP LEFT
-
-      tl.to(intro, {
-        x: () => {
-          const start =
-            intro.getBoundingClientRect();
-
-          const end =
-            logo.getBoundingClientRect();
-
-          return (
-            end.left +
-            end.width / 2 -
-            (start.left + start.width / 2)
-          );
-        },
-
-        y: () => {
-          const start =
-            intro.getBoundingClientRect();
-
-          const end =
-            logo.getBoundingClientRect();
-
-          return (
-            end.top +
-            end.height / 2 -
-            (start.top + start.height / 2)
-          );
-        },
-
-        scale: () => {
-          const centerFont = parseFloat(
-            getComputedStyle(p).fontSize
-          );
-
-          const finalFont = parseFloat(
-            getComputedStyle(logo).fontSize
-          );
-
-          return finalFont / centerFont;
-        },
-
-        transformOrigin: "center center",
-        duration: 1.5,
-        ease: "power4.inOut",
-      });
-
-      // SWITCH TO PERMANENT P
-
-      tl.set(logo, {
-        opacity: 1,
-      });
-
-      tl.set(intro, {
-        opacity: 0,
-      });
-
-      // 08 — REVEAL ROFILES
-
-      tl.to(text, {
-        opacity: 1,
-        clipPath: "inset(-10% 0% -10% 0)",
-        duration: 0.85,
-        ease: "power3.out",
-      });
-
-      tl.set(text, {
-        clipPath: "none",
-      });
-
-      // 09 — START SCROLL BASED PORTFOLIO
-
-      tl.call(() => {
-        setShowPortfolio(true);
-      });
-
-    }, containerRef);
-
-    return () => ctx.revert();
-
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, []);
+
+  const textStyle = {
+    x: 800,
+    y: 610,
+    textAnchor: "middle",
+    fontFamily: "Anton, Impact, sans-serif",
+    fontSize: 460,
+    fontWeight: 400,
+    textLength: 1440,
+    lengthAdjust: "spacingAndGlyphs",
+  };
 
   return (
     <section
       id="home"
-      className="relative w-full bg-white"
+      ref={containerRef}
+      className="
+        relative
+        w-full h-[100svh]
+        overflow-hidden
+        bg-white
+      "
     >
 
-      {/* INITIAL SCREEN HEIGHT */}
+      {/* GOOGLE FONTS */}
 
-      {!showPortfolio && (
-        <div className="w-full h-[100svh]" />
-      )}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 
-      {/* SCROLL BASED HAND AND STATIONERY */}
+        .profiles-interface {
+          font-family: "Manrope", sans-serif;
+        }
 
-      <PortfolioWheel start={showPortfolio} />
+        .profiles-logo {
+          font-family: "Space Grotesk", sans-serif;
+          font-weight: 700;
+          letter-spacing: -2px;
+        }
 
-      {/* INTRO ANIMATION OVERLAY */}
+        .profiles-navbar::before {
+          content: "";
+          position: absolute;
+          left: -24px;
+          top: 0;
+          width: 24px;
+          height: 24px;
+          background: transparent;
+          border-top-right-radius: 24px;
+          box-shadow: 6px -6px 0 6px #ffffff;
+          pointer-events: none;
+        }
+
+        .profiles-navbar::after {
+          content: "";
+          position: absolute;
+          right: -24px;
+          top: 0;
+          width: 24px;
+          height: 24px;
+          background: transparent;
+          border-top-left-radius: 24px;
+          box-shadow: -6px -6px 0 6px #ffffff;
+          pointer-events: none;
+        }
+      `}</style>
+
+      {/* VIDEO FRAME */}
 
       <div
-        ref={containerRef}
         className="
-          absolute top-0 left-0
-          w-full h-[100svh]
-          pointer-events-none
-          z-[100]
+          absolute
+          inset-[12px]
+          rounded-[16px]
+          overflow-hidden
+          bg-black
         "
       >
 
-        {/* BLACK DOT */}
+        {/* BACKGROUND VIDEO */}
 
-        <div
-          ref={dotRef}
+        <video
+          ref={videoRef}
+          src={VIDEO}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
           className="
-            absolute top-0 left-0
-            rounded-full bg-[#111111]
-            opacity-0 z-[100]
+            block
+            w-full h-full
+            object-cover object-center
             pointer-events-none
+            select-none
           "
-          style={{
-            willChange: "transform",
-          }}
         />
 
-        {/* CENTER P */}
+        {/* TYPOGRAPHY MASK */}
 
-        <div
+        <svg
+          ref={overlayRef}
           className="
             absolute inset-0
-            flex items-center justify-center
-            pointer-events-none z-50
+            w-full h-full
+            pointer-events-none
+            z-10
           "
+          viewBox="0 0 1600 900"
+          preserveAspectRatio="xMidYMid meet"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{
+            overflow: "visible",
+          }}
+          role="img"
+          aria-label="Profiles"
         >
-          <div
-            ref={introRef}
-            className="
-              relative
-              w-[85px] md:w-[110px]
-              aspect-square
-              flex items-center justify-center
-            "
-          >
-            <span
-              ref={pRef}
-              className="
-                block
-                text-[85px] md:text-[110px]
-                font-normal
-                text-[#E21B23]
-                leading-none opacity-0
-              "
+
+          <defs>
+            <mask
+              id={maskId}
+              maskUnits="userSpaceOnUse"
+              maskContentUnits="userSpaceOnUse"
+              x="-10000"
+              y="-10000"
+              width="21600"
+              height="20900"
               style={{
-                fontFamily: "Georgia, serif",
+                maskType: "luminance",
               }}
             >
-              P
-            </span>
-          </div>
-        </div>
 
-        {/* FINAL PROFILES LOGO */}
+              <rect
+                x="-10000"
+                y="-10000"
+                width="21600"
+                height="20900"
+                fill="white"
+              />
 
-        <header
-          className={`
-            ${showPortfolio ? "fixed" : "absolute"}
-            top-0 left-0
-            px-6 py-5
-            md:px-12 md:py-6
-            z-[110]
-            pointer-events-none
-          `}
+              <g ref={textRef} opacity="0">
+                <text
+                  {...textStyle}
+                  fill="black"
+                >
+                  PROFILES
+                </text>
+              </g>
+
+            </mask>
+          </defs>
+
+          {/* WHITE BACKGROUND */}
+
+          <rect
+            x="-10000"
+            y="-10000"
+            width="21600"
+            height="20900"
+            fill="#FFFFFF"
+            mask={`url(#${maskId})`}
+          />
+
+          {/* BLACK TYPOGRAPHY OUTLINE */}
+
+          <g ref={outlineRef} opacity="0">
+            <text
+              {...textStyle}
+              fill="none"
+              stroke="#000000"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            >
+              PROFILES
+            </text>
+          </g>
+
+        </svg>
+
+      </div>
+
+      {/* TOP LEFT PROFILES LOGO */}
+
+      <a
+        href="#home"
+        className="
+          profiles-logo
+          absolute
+          top-[12px] left-[12px]
+          z-40
+          bg-white
+          text-[#E21B23]
+          text-[30px]
+          md:text-[38px]
+          leading-none
+          px-5 py-3
+          rounded-br-[22px]
+        "
+      >
+        Profiles
+      </a>
+
+      {/* TOP CENTER NAVBAR */}
+
+      <div
+        className="
+          profiles-interface
+          absolute
+          top-[12px] left-1/2
+          -translate-x-1/2
+          z-40
+        "
+      >
+
+        {/* DESKTOP NAVBAR */}
+
+        <nav
+          className="
+            profiles-navbar
+            relative
+            hidden lg:flex
+            items-center justify-center
+            gap-10
+            px-12 py-5
+            bg-white
+            rounded-b-[24px]
+            whitespace-nowrap
+          "
         >
-          <div
-            className="
-              inline-flex items-baseline
-              gap-0
-              text-[32px] md:text-[42px]
-              font-normal text-[#E21B23]
-              leading-none tracking-[-1px]
-              whitespace-nowrap
-            "
-            style={{
-              fontFamily: "Georgia, serif",
-            }}
-            aria-label="Profiles"
-          >
-            <span
-              ref={logoRef}
-              className="inline-block opacity-0"
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.label}
+              href={item.href}
+              className="
+                text-[12px]
+                font-semibold
+                text-black
+                hover:text-[#E21B23]
+                transition-colors
+                duration-300
+              "
             >
-              P
-            </span>
+              {item.label}
+            </a>
+          ))}
+        </nav>
 
-            <span
-              ref={textRef}
-              className="inline-block opacity-0"
+      </div>
+
+      {/* MOBILE NAVBAR */}
+
+      <div
+        className="
+          profiles-interface
+          absolute
+          top-[12px] right-[12px]
+          z-40
+          lg:hidden
+          bg-white
+          rounded-bl-[22px]
+          px-6 py-4
+        "
+      >
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Toggle navigation"
+          aria-expanded={menuOpen}
+          className="
+            flex items-center gap-3
+            text-black text-xs
+            font-semibold
+          "
+        >
+          {menuOpen ? "Close" : "Menu"}
+
+          <span className="flex flex-col gap-[5px]">
+            <span className="w-5 h-px bg-black" />
+            <span className="w-5 h-px bg-black" />
+          </span>
+        </button>
+
+        {menuOpen && (
+          <nav
+            className="
+              absolute
+              top-full right-0
+              mt-2 w-[230px]
+              bg-white
+              rounded-2xl
+              shadow-xl
+              p-6
+              flex flex-col gap-5
+            "
+          >
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className="
+                  text-sm
+                  font-medium
+                  text-black
+                  hover:text-[#E21B23]
+                "
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        )}
+
+      </div>
+
+      {/* BOTTOM RIGHT CONTENT */}
+
+      <div
+        className="
+          profiles-interface
+          absolute
+          bottom-8 right-8
+          md:bottom-12 md:right-12
+          z-30
+          w-[calc(100%-64px)]
+          sm:w-[300px]
+          text-white
+          bg-black/45
+          backdrop-blur-sm
+          rounded-[18px]
+          p-5
+          md:p-6
+          pointer-events-auto
+        "
+      >
+
+        <h2
+          className="
+            text-[22px]
+            md:text-[26px]
+            font-semibold
+            leading-tight
+            tracking-[-0.8px]
+            mb-3
+          "
+        >
+          Complete Design Solutions.
+        </h2>
+
+        <p
+          className="
+            text-[13px]
+            md:text-[14px]
+            leading-relaxed
+            text-white/85
+            mb-5
+          "
+        >
+          From creative ideas to exceptional
+          printed experiences.
+        </p>
+
+        {/* WHATSAPP BUTTON */}
+
+        <a
+          href={WHATSAPP_LINK}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Contact Profiles on WhatsApp"
+          className="
+            group
+            relative
+            inline-flex items-center
+            justify-between
+            gap-6
+            bg-white
+            text-black
+            rounded-full
+            pl-5 pr-[5px]
+            py-[5px]
+            text-[12px]
+            font-semibold
+            transition-all
+            duration-300
+            hover:bg-[#E21B23]
+            hover:text-white
+            cursor-pointer
+            pointer-events-auto
+            no-underline
+          "
+        >
+
+          Reach on WhatsApp
+
+          <span
+            className="
+              flex items-center justify-center
+              w-9 h-9
+              rounded-full
+              bg-[#101010]
+              text-white
+              transition-transform
+              duration-300
+              group-hover:rotate-12
+            "
+          >
+
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
             >
-              rofiles
-            </span>
-          </div>
-        </header>
+              <path
+                d="M7 17L17 7M7 7H17V17"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
+          </span>
+
+        </a>
 
       </div>
 
