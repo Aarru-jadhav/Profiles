@@ -22,3 +22,94 @@ body {
 canvas {
   display: block;
 }
+/* ORBITRON */
+
+@font-face {
+  font-family: "Orbitron";
+  src: url("/Video/Fonts/Orbitron-VariableFont_wght.ttf") format("truetype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* OUTFIT */
+
+@font-face {
+  font-family: "Outfit";
+  src: url("/Video/Fonts/Outfit-VariableFont_wght.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* PANCHANG */
+
+@font-face {
+  font-family: "Panchang";
+  src: url("/Video/Fonts/Panchang-Extralight.otf") format("opentype");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Panchang";
+  src: url("/Video/Fonts/Panchang-Light.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Panchang";
+  src: url("/Video/Fonts/Panchang-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Panchang";
+  src: url("/Video/Fonts/Panchang-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Panchang";
+  src: url("/Video/Fonts/Panchang-Semibold.otf") format("opentype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Panchang";
+  src: url("/Video/Fonts/Panchang-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Panchang";
+  src: url("/Video/Fonts/Panchang-Extrabold.otf") format("opentype");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* FONT CLASSES */
+
+.font-orbitron {
+  font-family: "Orbitron", sans-serif;
+}
+
+.font-outfit {
+  font-family: "Outfit", sans-serif;
+}
+
+.font-panchang {
+  font-family: "Panchang", sans-serif;
+}

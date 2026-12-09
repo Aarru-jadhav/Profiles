@@ -1,3 +1,4 @@
+
 import React, { useRef, useLayoutEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -76,19 +77,19 @@ export default function PortfolioWheel() {
 
       // INITIAL POSITION
 
-    gsap.set(page, {
-  yPercent: 105,
-  rotation: 4.5,
-  scale: 0.90,
-  transformOrigin: "center top",
-  borderRadius: "28px 28px 0px 0px",
-});
+      gsap.set(page, {
+        yPercent: 105,
+        rotation: 4.5,
+        scale: 0.90,
+        transformOrigin: "center top",
+        borderRadius: "28px 28px 0px 0px",
+      });
 
       gsap.set(content, {
         y: 0,
       });
 
-      // PERSPECTIVE EFFECT
+      // ORIGINAL PERSPECTIVE EFFECT
 
       const updatePerspective = () => {
         const pageRect = page.getBoundingClientRect();
@@ -113,21 +114,19 @@ export default function PortfolioWheel() {
             1 - Math.pow(depth, 1.5) * 0.85
           );
 
-         
-
           const inner = row.querySelector(
             ".product-row-inner"
           );
 
-         gsap.set(inner, {
-  scale,
-  opacity: 1,
-  transformOrigin: "center center",
-});
+          gsap.set(inner, {
+            scale,
+            opacity: 1,
+            transformOrigin: "center center",
+          });
         });
       };
 
-      // TOTAL PRODUCT MOVEMENT
+      // ORIGINAL PRODUCT MOVEMENT
 
       const getTravel = () => {
         const lastRow = rows[rows.length - 1];
@@ -137,11 +136,11 @@ export default function PortfolioWheel() {
           track.offsetTop +
             lastRow.offsetTop +
             lastRow.offsetHeight / 2 -
-            getHeight() * 0.32
+            getHeight() * 0.75
         );
       };
 
-      // SINGLE SCROLL TIMELINE
+      // ORIGINAL SCROLL TIMELINE
 
       const timeline = gsap.timeline({
         defaults: {
@@ -176,12 +175,12 @@ export default function PortfolioWheel() {
       // WHITE PAGE SLIDES OVER HERO
 
       timeline.to(page, {
-  yPercent: 0,
-  rotation: 0,
-  scale: 1,
-  duration: 2.5,
-  ease: "none",
-});
+        yPercent: 0,
+        rotation: 0,
+        scale: 1,
+        duration: 2.5,
+        ease: "none",
+      });
 
       // PHASE 02
       // PAGE FULLY VISIBLE
@@ -194,8 +193,8 @@ export default function PortfolioWheel() {
       // SMALL SCROLL HOLD
 
       timeline.to({}, {
-        duration: 0.6,
-      });
+  duration: 0.8,
+});
 
       // PHASE 03
       // HEADING AND PRODUCTS MOVE UP
@@ -213,7 +212,6 @@ export default function PortfolioWheel() {
       });
 
       updatePerspective();
-
     }, sectionRef);
 
     return () => ctx.revert();
@@ -232,17 +230,14 @@ export default function PortfolioWheel() {
         pointer-events-none
       "
     >
-
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@400;500&display=swap');
-
         .portfolio-page {
-          font-family: "Manrope", sans-serif;
+          font-family: "Outfit", sans-serif;
           will-change: transform;
         }
 
         .portfolio-heading {
-          font-family: "Playfair Display", serif;
+          font-family: "Panchang", sans-serif;
         }
 
         .product-row-inner {
@@ -270,7 +265,6 @@ export default function PortfolioWheel() {
           pointer-events-auto
         "
       >
-
         {/* SCROLLING CONTENT */}
 
         <div
@@ -281,24 +275,12 @@ export default function PortfolioWheel() {
             w-full
           "
         >
-
-          {/* TOP LABEL */}
+          {/* ORIGINAL TOP SPACING */}
 
           <div
-            className="
-              flex
-              items-center
-              justify-between
-              px-6
-              md:px-12
-              pt-8
-              text-[11px]
-              font-medium
-            "
-          >
-            <span>Our Products</span>
-            <span>Chapter 01</span>
-          </div>
+            aria-hidden="true"
+            className="h-[48.5px]"
+          />
 
           {/* MAIN HEADING */}
 
@@ -313,14 +295,13 @@ export default function PortfolioWheel() {
               md:pb-8
             "
           >
-
             <h1
               className="
                 portfolio-heading
-                text-[clamp(38px,6.5vw,105px)]
-                font-normal
+                text-[clamp(25px,5.2vw,88px)]
+                font-semibold
                 leading-[0.98]
-                tracking-[-0.055em]
+                tracking-[-0.045em]
                 uppercase
               "
             >
@@ -331,15 +312,15 @@ export default function PortfolioWheel() {
 
             <p
               className="
+                font-outfit
                 mt-5
-                text-[12px]
-                md:text-sm
+                text-[14px]
+                md:text-[18px]
                 text-black/50
               "
             >
               From paper to possibilities.
             </p>
-
           </div>
 
           {/* PRODUCTS LIST */}
@@ -353,16 +334,12 @@ export default function PortfolioWheel() {
               md:px-12
             "
           >
-
             {PRODUCTS.map((product, index) => (
-
               <div
                 key={product.name}
-
                 ref={(el) => {
                   rowRefs.current[index] = el;
                 }}
-
                 className="
                   relative
                   w-full
@@ -372,14 +349,13 @@ export default function PortfolioWheel() {
                   items-center
                 "
               >
-
                 <div
                   className="
                     product-row-inner
                     relative
                     w-full
                     grid
-                    grid-cols-[1fr_1fr_1fr]
+                    grid-cols-[1fr_2fr_1fr]
                     items-center
                     gap-3
                     md:gap-12
@@ -388,58 +364,32 @@ export default function PortfolioWheel() {
                     py-3
                   "
                 >
-
                   {/* LEFT — PRODUCT NAME */}
 
                   <div
                     className="
                       flex
                       flex-col
-                      justify-between
+                      justify-center
                       h-full
                       py-2
                     "
                   >
-
-                    <div>
-
-                      <span
-                        className="
-                          text-[9px]
-                          md:text-[11px]
-                          text-black/45
-                        "
-                      >
-                        Product
-                      </span>
-
-                      <h2
-                        className="
-                          text-[12px]
-                          md:text-[19px]
-                          font-semibold
-                          leading-tight
-                          mt-1
-                        "
-                      >
-                        {product.name}
-                      </h2>
-
-                    </div>
-
-                    <span
+                    <h2
                       className="
-                        text-[10px]
-                        md:text-xs
-                        text-black/40
+                        font-outfit
+                        text-[14px]
+                        md:text-[26px]
+                        font-semibold
+                        leading-tight
+                        tracking-[-0.025em]
                       "
                     >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
+                      {product.name}
+                    </h2>
                   </div>
 
-                  {/* CENTER — PRODUCT IMAGE */}
+                  {/* CENTER — WIDER PRODUCT IMAGE */}
 
                   <div
                     className="
@@ -448,21 +398,19 @@ export default function PortfolioWheel() {
                       justify-center
                     "
                   >
-
                     <div
                       className="
                         relative
                         w-full
-                        max-w-[200px]
-                        aspect-[1.65]
+                        max-w-[400px]
+                        h-[85px]
+                        md:h-[115px]
                         overflow-hidden
                       "
-
                       style={{
                         backgroundColor: product.color,
                       }}
                     >
-
                       {/* PLACEHOLDER */}
 
                       <div
@@ -474,8 +422,8 @@ export default function PortfolioWheel() {
                           justify-center
                           px-2
                           text-center
-                          text-[9px]
-                          md:text-xs
+                          text-[11px]
+                          md:text-sm
                           font-medium
                           text-black/60
                         "
@@ -489,26 +437,22 @@ export default function PortfolioWheel() {
                         src={product.image}
                         alt={product.name}
                         draggable={false}
-
                         onError={(e) => {
                           e.currentTarget.style.display =
                             "none";
                         }}
-
                         className="
-  absolute
-  inset-0
-  w-full
-  h-full
-  object-cover
-  object-center
-  scale-[1.3]
-  select-none
-"
+                          absolute
+                          inset-0
+                          w-full
+                          h-full
+                          object-cover
+                          object-center
+                          scale-[1.3]
+                          select-none
+                        "
                       />
-
                     </div>
-
                   </div>
 
                   {/* RIGHT — DESCRIPTION */}
@@ -520,38 +464,26 @@ export default function PortfolioWheel() {
                       justify-end
                     "
                   >
-
                     <p
                       className="
+                        font-outfit
                         w-full
                         max-w-[240px]
-                        text-[10px]
-                        md:text-[13px]
+                        text-[12px]
+                        md:text-[17px]
                         leading-relaxed
                         text-black/60
                       "
                     >
                       {product.description}
                     </p>
-
                   </div>
-
                 </div>
-
               </div>
-
             ))}
-
           </div>
-
         </div>
-
-        {/* BOTTOM PERSPECTIVE FADE */}
-
-       
-
       </div>
-
     </section>
   );
 }
