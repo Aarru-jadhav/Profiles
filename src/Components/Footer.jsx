@@ -1,5 +1,5 @@
 
-import React, { useRef, useLayoutEffect } from "react";
+import React, { useRef, useLayoutEffect, useId } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -19,8 +19,16 @@ export default function Footer() {
   const brandRef = useRef(null);
   const bottomRef = useRef(null);
 
+  const liquidRef = useRef(null);
+  const revealBrandRef = useRef(null);
+  const dropRefs = useRef([]);
+
+  const uid = useId().replace(/:/g, "");
+  const filterId = `liquid-filter-${uid}`;
+  const maskId = `liquid-mask-${uid}`;
+
   // ==========================================
-  // FOOTER CONTENT REVEAL
+  // ORIGINAL FOOTER CONTENT REVEAL
   // ==========================================
 
   useLayoutEffect(() => {
@@ -34,22 +42,18 @@ export default function Footer() {
       ) return;
 
       const tl = gsap.timeline({
-
         scrollTrigger: {
           trigger: footerRef.current,
           start: "top 85%",
           once: true,
         },
-
       });
 
       tl.from(headingRef.current, {
-
         y: 45,
         opacity: 0,
         duration: 1.1,
         ease: "power3.out",
-
       });
 
       tl.from(
@@ -87,6 +91,240 @@ export default function Footer() {
     }, footerRef);
 
     return () => ctx.revert();
+
+  }, []);
+
+  // ==========================================
+  // LIQUID CURSOR ANIMATION
+  // ==========================================
+
+  useLayoutEffect(() => {
+
+    const footer = footerRef.current;
+    const svg = liquidRef.current;
+    const brand = brandRef.current;
+    const revealBrand = revealBrandRef.current;
+
+    if (
+      window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches ||
+      window.matchMedia("(pointer: coarse)").matches
+    ) return;
+
+    const pointer = {
+      x: 0,
+      y: 0,
+    };
+
+    const drops = [
+  { x: 0, y: 0, radius: 45, speed: 0.30 },
+  { x: 0, y: 0, radius: 38, speed: 0.25 },
+  { x: 0, y: 0, radius: 30, speed: 0.20 },
+  { x: 0, y: 0, radius: 22, speed: 0.15 },
+  { x: 0, y: 0, radius: 15, speed: 0.12 },
+  { x: 0, y: 0, radius: 8, speed: 0.10 },
+];
+
+    let targetVisibility = 0;
+    let visibility = 0;
+    let frameId = null;
+    let inside = false;
+
+    // Keep SVG dimensions aligned with footer
+
+    const resize = () => {
+
+      const width = footer.clientWidth;
+      const height = footer.clientHeight;
+
+      svg.setAttribute(
+        "viewBox",
+        `0 0 ${width} ${height}`
+      );
+
+    };
+
+    resize();
+
+    const resizeObserver = new ResizeObserver(resize);
+
+    resizeObserver.observe(footer);
+
+    // Align revealed text with original Profiles text
+
+    const syncBrand = () => {
+
+      const footerRect = footer.getBoundingClientRect();
+      const brandRect = brand.getBoundingClientRect();
+
+      revealBrand.setAttribute(
+        "x",
+        brandRect.left - footerRect.left
+      );
+
+      revealBrand.setAttribute(
+        "y",
+        brandRect.top - footerRect.top
+      );
+
+      revealBrand.setAttribute(
+        "width",
+        brandRect.width
+      );
+
+      revealBrand.setAttribute(
+        "height",
+        brandRect.height
+      );
+
+      revealBrand.style.opacity =
+        getComputedStyle(brand).opacity;
+
+    };
+
+    // ==========================================
+    // CURSOR POSITION
+    // ==========================================
+
+    const handleMove = (event) => {
+
+      const rect = footer.getBoundingClientRect();
+
+      pointer.x = event.clientX - rect.left;
+      pointer.y = event.clientY - rect.top;
+
+      if (!inside) {
+
+        drops.forEach((drop) => {
+
+          drop.x = pointer.x;
+          drop.y = pointer.y;
+
+        });
+
+      }
+
+      inside = true;
+      targetVisibility = 1;
+
+      if (frameId === null) {
+
+        frameId = requestAnimationFrame(animate);
+
+      }
+
+    };
+
+    const handleLeave = () => {
+
+      inside = false;
+      targetVisibility = 0;
+
+    };
+
+    // ==========================================
+    // SMOOTH LIQUID MOVEMENT
+    // ==========================================
+
+    function animate() {
+
+      visibility +=
+        (targetVisibility - visibility) * 0.085;
+
+      drops.forEach((drop, index) => {
+
+        const target =
+          index === 0
+            ? pointer
+            : drops[index - 1];
+
+        drop.x +=
+          (target.x - drop.x) * drop.speed;
+
+        drop.y +=
+          (target.y - drop.y) * drop.speed;
+
+        const element = dropRefs.current[index];
+
+        if (!element) return;
+
+        element.setAttribute("cx", drop.x);
+        element.setAttribute("cy", drop.y);
+
+        element.setAttribute(
+          "r",
+          drop.radius * visibility
+        );
+
+      });
+
+      syncBrand();
+
+      // Stop rendering when liquid is invisible
+
+      if (!inside && visibility < 0.002) {
+
+        visibility = 0;
+
+        dropRefs.current.forEach((element) => {
+
+          element?.setAttribute("r", 0);
+
+        });
+
+        frameId = null;
+
+        return;
+
+      }
+
+      frameId = requestAnimationFrame(animate);
+
+    }
+
+    footer.addEventListener(
+      "pointermove",
+      handleMove,
+      { passive: true }
+    );
+
+    footer.addEventListener(
+      "pointerleave",
+      handleLeave
+    );
+
+    footer.addEventListener(
+      "pointercancel",
+      handleLeave
+    );
+
+    return () => {
+
+      if (frameId !== null) {
+
+        cancelAnimationFrame(frameId);
+
+      }
+
+      resizeObserver.disconnect();
+
+      footer.removeEventListener(
+        "pointermove",
+        handleMove
+      );
+
+      footer.removeEventListener(
+        "pointerleave",
+        handleLeave
+      );
+
+      footer.removeEventListener(
+        "pointercancel",
+        handleLeave
+      );
+
+    };
 
   }, []);
 
@@ -132,109 +370,61 @@ export default function Footer() {
         }
 
         /* =====================================
-           SOFT RED AMBIENT LIGHT
+           LIQUID CURSOR LAYER
         ===================================== */
 
-        .footer-light-wrapper {
+        .footer-liquid-layer {
 
           position: absolute;
+
           inset: 0;
+
+          width: 100%;
+          height: 100%;
+
+          z-index: 2;
 
           overflow: hidden;
 
-          z-index: -1;
-
           pointer-events: none;
+
+          user-select: none;
 
         }
 
-        .footer-ambient-light {
+        .footer-liquid-svg {
 
-          position: absolute;
+          display: block;
 
-          width: 85vw;
-          height: 85vw;
+          width: 100%;
+          height: 100%;
 
-          min-width: 500px;
-          min-height: 500px;
-
-          left: 10%;
-          top: 10%;
-
-          border-radius: 50%;
-
-          background: radial-gradient(
-            circle at center,
-
-            rgba(226, 27, 35, 0.48) 0%,
-
-            rgba(226, 27, 35, 0.30) 15%,
-
-            rgba(226, 27, 35, 0.16) 30%,
-
-            rgba(226, 27, 35, 0.06) 45%,
-
-            rgba(226, 27, 35, 0.015) 58%,
-
-            transparent 72%
-
-          );
-
-          filter: blur(45px);
-
-          animation:
-            footerLightMovement
-            12s
-            ease-in-out
-            infinite;
-
-          will-change: transform;
-
-          pointer-events: none;
+          overflow: hidden;
 
         }
 
-        @keyframes footerLightMovement {
+        .footer-liquid-brand {
 
-          0% {
+          width: 100%;
 
-            transform:
-              translate3d(-45%, 5%, 0)
-              scale(0.9);
+          font-family:
+            "Space Grotesk",
+            "Outfit",
+            sans-serif;
 
-          }
+          font-size: 25vw;
 
-          25% {
+          font-weight: 600;
 
-            transform:
-              translate3d(0%, -15%, 0)
-              scale(1.05);
+          line-height: 0.95;
 
-          }
+          letter-spacing: -0.075em;
 
-          50% {
+          color: #FFFFFF;
 
-            transform:
-              translate3d(45%, -20%, 0)
-              scale(1.15);
+          white-space: nowrap;
 
-          }
-
-          75% {
-
-            transform:
-              translate3d(10%, 10%, 0)
-              scale(1);
-
-          }
-
-          100% {
-
-            transform:
-              translate3d(-45%, 5%, 0)
-              scale(0.9);
-
-          }
+          margin: 0;
 
         }
 
@@ -343,7 +533,7 @@ export default function Footer() {
         }
 
         /* =====================================
-           NAVIGATION AND CONTACT LINKS
+           NAVIGATION LINKS
         ===================================== */
 
         .footer-links {
@@ -583,27 +773,10 @@ export default function Footer() {
 
           }
 
-          .footer-brand {
+          .footer-brand,
+          .footer-liquid-brand {
 
             font-size: 25vw;
-
-          }
-
-          .footer-ambient-light {
-
-            width: 140vw;
-
-            height: 140vw;
-
-            min-width: 450px;
-
-            min-height: 450px;
-
-            top: 35%;
-
-            left: -20%;
-
-            filter: blur(35px);
 
           }
 
@@ -625,15 +798,20 @@ export default function Footer() {
 
         }
 
-        /* REDUCED MOTION */
+        /* Disable cursor effect on touch devices */
 
-        @media (prefers-reduced-motion: reduce) {
+        @media (pointer: coarse),
+               (prefers-reduced-motion: reduce) {
 
-          .footer-ambient-light {
+          .footer-liquid-layer {
 
-            animation: none;
+            display: none;
 
           }
+
+        }
+
+        @media (prefers-reduced-motion: reduce) {
 
           .footer-cta,
           .footer-cta svg,
@@ -648,18 +826,138 @@ export default function Footer() {
 
       `}</style>
 
-      {/* SOFT MOVING RED LIGHT */}
+      {/* =====================================
+          LIQUID CURSOR REVEAL
+      ===================================== */}
 
       <div
-        className="footer-light-wrapper"
+        className="footer-liquid-layer"
         aria-hidden="true"
       >
 
-        <div className="footer-ambient-light" />
+        <svg
+          ref={liquidRef}
+          className="footer-liquid-svg"
+          xmlns="http://www.w3.org/2000/svg"
+          preserveAspectRatio="none"
+        >
+
+          <defs>
+
+            {/* Merge moving circles into liquid */}
+
+            <filter
+              id={filterId}
+              x="-50%"
+              y="-50%"
+              width="200%"
+              height="200%"
+              colorInterpolationFilters="sRGB"
+            >
+
+              <feGaussianBlur
+                in="SourceGraphic"
+                stdDeviation="6"
+                result="blur"
+              />
+
+              <feColorMatrix
+                in="blur"
+                type="matrix"
+                values="
+                  1 0 0 0 0
+                  0 1 0 0 0
+                  0 0 1 0 0
+                  0 0 0 25 -11
+                "
+              />
+
+            </filter>
+
+            {/* Liquid reveal mask */}
+
+            <mask
+              id={maskId}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+            >
+
+              <g
+                fill="#FFFFFF"
+                filter={`url(#${filterId})`}
+              >
+
+                {Array.from({ length: 6 }).map(
+                  (_, index) => (
+
+                    <circle
+                      key={index}
+                      ref={(element) => {
+
+                        dropRefs.current[index] =
+                          element;
+
+                      }}
+                      cx="0"
+                      cy="0"
+                      r="0"
+                    />
+
+                  )
+                )}
+
+              </g>
+
+            </mask>
+
+          </defs>
+
+          {/* RED LIQUID BACKGROUND */}
+
+          <g mask={`url(#${maskId})`}>
+
+            <rect
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill="#E21B23"
+            />
+
+            {/* WHITE PROFILES TEXT REVEAL */}
+
+            <foreignObject
+              ref={revealBrandRef}
+              x="0"
+              y="0"
+              width="0"
+              height="0"
+              overflow="hidden"
+            >
+
+              <div
+                xmlns="http://www.w3.org/1999/xhtml"
+                className="footer-liquid-brand"
+              >
+
+                Profiles
+
+              </div>
+
+            </foreignObject>
+
+          </g>
+
+        </svg>
 
       </div>
 
-      {/* TOP SECTION */}
+      {/* =====================================
+          ORIGINAL TOP SECTION
+      ===================================== */}
 
       <div className="footer-top">
 
@@ -770,7 +1068,9 @@ export default function Footer() {
 
       </div>
 
-      {/* LARGE PROFILES TEXT */}
+      {/* =====================================
+          ORIGINAL PROFILES TEXT
+      ===================================== */}
 
       <div className="footer-brand-wrapper">
 
@@ -785,7 +1085,9 @@ export default function Footer() {
 
       </div>
 
-      {/* COPYRIGHT */}
+      {/* =====================================
+          COPYRIGHT
+      ===================================== */}
 
       <div
         ref={bottomRef}
